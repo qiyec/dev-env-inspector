@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --extra dev
+      - run: uv run pytest -q
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - name: Wheel bundles the skill files
+        run: |
+          unzip -l dist/*.whl | tee /tmp/wheel.txt
+          grep -q "dev_env_inspector/_skill/SKILL.md" /tmp/wheel.txt
+          grep -q "dev_env_inspector/_skill/references/commands.md" /tmp/wheel.txt
+      - name: install-skill works from the installed wheel
+        run: |
+          uv tool install dist/*.whl
+          devi --version
+          devi install-skill --target "$RUNNER_TEMP/skill"
+          test -f "$RUNNER_TEMP/skill/SKILL.md"
+          test -f "$RUNNER_TEMP/skill/references/profile.md"

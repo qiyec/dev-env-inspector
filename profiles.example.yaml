@@ -1,0 +1,58 @@
+# 复制到 ~/.config/dev-env-inspector/profiles/<name>.yaml 并 chmod 600，
+# 或运行 `devi init --from-file profiles.example.yaml`。
+# 密钥使用 ${VAR} 引用，从环境变量或 `devi secrets set VAR` 中取值。
+# 不要把真实密码/Token 写进本文件。完整说明见 references/profile.md
+name: myapp-test
+environment: test          # test | local；production 会被拒绝
+
+transport:
+  type: ssh                # ssh | local | system_ssh
+  host: 10.0.0.10
+  port: 22
+  user: deploy
+  auth:
+    type: key              # key | password
+    key_path: ~/.ssh/id_ed25519
+    # type: password
+    # password: ${SSH_PASSWORD}
+  # 可选，推荐：固定服务器的 host key 指纹
+  # host_key: "SHA256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  # ~/.ssh/config 中配置了 ProxyJump/ProxyCommand 时，改用系统 ssh：
+  # type: system_ssh
+  # alias: myapp-test
+
+docker:
+  containers:              # 可选的容器别名
+    api: myapp-api-1
+    mysql: myapp-mysql-1
+
+sql:
+  kind: mysql              # mysql | postgres
+  via: ssh                 # ssh | local
+  container: myapp-mysql-1
+  database: app
+  user: app_readonly       # 建议使用只读数据库账号
+  password: ${MYSQL_PASSWORD}
+
+redis:
+  via: ssh
+  container: myapp-redis-1
+  password: ${REDIS_PASSWORD}
+
+rabbitmq:
+  via: ssh
+  container: myapp-rabbitmq-1
+
+opensearch:
+  via: ssh
+  url: https://127.0.0.1:9200
+  verify_tls: false        # 测试环境自签证书
+  username: admin
+  password: ${OPENSEARCH_PASSWORD}
+
+http:
+  via: ssh
+  base_url: http://127.0.0.1:8080
+  headers:
+    Authorization: Bearer ${API_TOKEN}
+  allow_write: false       # 为 true 时，也只允许人在终端确认后发送非 GET 请求
